@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Management Dashboard</title>
+    <style>
+        :root {
+            --primary-blue: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-light: #f8fafc;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #cbd5e1;
+            --orange-search: #f59e0b;
+            --orange-hover: #d97706;
+            --cancel-red: #f87171;
+            --logout-red: #ef4444;
+            --table-header-blue: #7c9bf2;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            color: var(--text-dark);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* --- LOGIN PAGE --- */
+        #login-container {
+            background: #ffffff;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 400px;
+            display: block;
+        }
+
+        #login-container h2 {
+            margin-bottom: 1.5rem;
+            text-align: center;
+            color: var(--text-dark);
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary-blue);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .login-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            text-align: center;
+            display: none;
+        }
+
+        /* --- MAIN APP LAYOUT --- */
+        #app-container {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            grid-template-columns: 240px 1fr;
+        }
+
+        /* Section 1: Sidebar Nav */
+        #sidebar {
+            background-color: #ffffff;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+        }
+
+        .user-profile {
+            padding: 0 1.5rem 1.25rem 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .user-profile h3 {
+            font-size: 1rem;
+            color: var(--text-dark);
+        }
+
+        .user-profile span {
+            font-size: 0.75rem;
+            color: var(--primary-blue);
+            font-weight: 600;
+        }
+
+        .logout-link {
+            font-size: 0.8rem;
+            color: var(--logout-red);
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            width: fit-content;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .logout-link:hover {
+            text-decoration: underline;
+        }
+
+        .nav-item {
+            padding: 0.75rem 1.5rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 4px solid transparent;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: #3b82f6;
+            background-color: #eff6ff;
+            border-left-color: var(--primary-blue);
+        }
+
+        /* Section 2: Main Content Area */
+        #main-content {
+            background-color: #f8fafc;
+            padding: 2rem;
+            overflow-y: auto;
+            width: 100%;
+        }
+
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        h1 {
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        /* --- COMPONENTS & CARDS --- */
+        .card {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .grid-5 {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1rem;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 0.6rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+            background-color: #fff;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            height: 38px;
+        }
+
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        /* --- ORDERS LAYOUT --- */
+        .orders-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .orders-tabs {
+            display: flex;
+            background-color: #e2e8f0;
+            padding: 4px;
+            border-radius: 8px;
+            width: fit-content;
+        }
+
+        .orders-tab {
+            padding: 0.5rem 1.5rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border-radius: 6px;
+            cursor: pointer;
+            color: #64748b;
+            transition: all 0.2s;
+        }
+
+        .orders-tab.active {
+            background-color: #ffffff;
+            color: #1e293b;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn-secondary {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1.25rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: var(--primary-blue);
+            color: #fff;
+            border: none;
+            padding: 0.5rem 1.25rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .row-item {
+            margin-bottom: 1.25rem;
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .flex-col {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .search-block {
+            display: flex;
+            gap: 1rem;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            align-items: flex-start;
+            flex: 1;
+        }
+
+        .search-block select {
+            width: 180px;
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        .search-block textarea {
+            flex: 1;
+            height: 90px;
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            resize: none;
+            font-size: 0.9rem;
+        }
+
+        .fuzzy-box {
+            width: 150px;
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            height: 38px;
+        }
+
+        .search-action-container {
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            margin-top: 1rem;
+        }
+
+        .btn-search {
+            background-color: var(--orange-search);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0.6rem 2rem;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 500;
+        }
+
+        .btn-search:hover {
+            background-color: var(--orange-hover);
+        }
+
+        .control-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-control {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-control.btn-cancel {
+            background-color: var(--cancel-red);
+        }
+
+        .order-table-container {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 4px;
+        }
+
+        .order-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        .order-table th {
+            background-color: var(--table-header-blue);
+            color: white;
+            padding: 0.75rem;
+            font-weight: 500;
+        }
+
+        .order-table td {
+            padding: 0.75rem;
+            background: white;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* --- POPUP MESSAGE MODAL STYLES --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.4);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            width: 450px;
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h4 {
+            font-size: 1rem;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.25rem;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            font-size: 0.95rem;
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        .modal-footer {
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            justify-content: flex-end; /* Reverted Continue button explicitly to lower right side */
+            background-color: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .btn-confirm {
+            background-color: #818cf8;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 1.5rem;
+            cursor: pointer;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="message-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h4>Message</h4>
+                <button class="modal-close" onclick="closeModal()">×</button>
+            </div>
+            <div class="modal-body" id="modal-content-text">
+                </div>
+            <div class="modal-footer">
+                <button class="btn-confirm" onclick="closeModal()">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="login-container">
+        <h2>System Login</h2>
+        <form id="login-form" onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" required placeholder="Enter username">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" required placeholder="Enter password">
+            </div>
+            <button type="submit" class="login-btn">Sign In</button>
+            <div id="error-msg" class="error-msg">Invalid Username or Password</div>
+        </form>
+    </div>
+
+    <div id="app-container">
+        <div id="sidebar">
+            <div class="user-profile">
+                <h3 id="display-user">Ecosa User</h3>
+                <span>Authorized Session</span>
+                <a class="logout-link" onclick="handleLogout()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                    Log Out
+                </a>
+            </div>
+            <div class="nav-item" onclick="switchView('dashboard', this)">Dashboard</div>
+            <div class="nav-item" onclick="switchView('asn', this)">ASN</div>
+            <div class="nav-item" onclick="switchView('inventory', this)">Inventory</div>
+            <div class="nav-item" onclick="switchView('bundle-sku', this)">Bundle SKU</div>
+            <div class="nav-item" onclick="switchView('address', this)">Address</div>
+            <div class="nav-item active" onclick="switchView('orders', this)">Orders</div>
+            <div class="nav-item" onclick="switchView('reports', this)">Reports</div>
+            <div class="nav-item" onclick="switchView('manifest', this)">Manifest</div>
+        </div>
+
+        <div id="main-content">
+            
+            <div id="view-dashboard" class="view-section"><h1>Dashboard Overview</h1><p>Welcome to your control panel overview page.</p></div>
+            <div id="view-inventory" class="view-section"><h1>Inventory Management</h1><p>View and manage all real-time stock levels here.</p></div>
+            <div id="view-bundle-sku" class="view-section"><h1>Bundle SKU Mapping</h1><p>Bundle multiple inventory components cleanly under single stock listings.</p></div>
+            <div id="view-address" class="view-section"><h1>Address Management</h1><p>Configure warehouse destination logs and delivery paths.</p></div>
+            <div id="view-reports" class="view-section"><h1>Reports & Analytics</h1><p>Export operational metric updates and transactional summaries.</p></div>
+            <div id="view-manifest" class="view-section"><h1>Manifest Workspace</h1><p>Generate, sign off, and track structural freight manifests.</p></div>
+
+            <div id="view-asn" class="view-section">
+                <h1>Advanced Shipping Notice (ASN)</h1>
+                <div class="card">
+                    <div class="grid-2">
+                        <div class="flex-col">
+                            <label style="font-size: 0.9rem; font-weight: 500;">Reference Number</label>
+                            <input type="text" class="input-field" placeholder="Search Reference Number...">
+                        </div>
+                        <div class="flex-col">
+                            <label style="font-size: 0.9rem; font-weight: 500;">Transport Tracking No.</label>
+                            <input type="text" class="input-field" placeholder="Search Tracking Number...">
+                        </div>
+                    </div>
+                    
+                    <div class="flex-col" style="margin-top: 1.5rem;">
+                        <label style="font-size: 0.9rem; font-weight: 500;">Process Status</label>
+                        <div class="radio-group">
+                            <label class="radio-label"><input type="radio" name="asn-status" checked> All</label>
+                            <label class="radio-label"><input type="radio" name="asn-status"> Received</label>
+                            <label class="radio-label"><input type="radio" name="asn-status"> Not Received</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-orders" class="view-section active">
+                <div class="orders-header">
+                    <div class="orders-tabs">
+                        <div class="orders-tab active" onclick="toggleOrderTab(this)">Valid</div>
+                        <div class="orders-tab" onclick="toggleOrderTab(this)">Invalid</div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn-secondary">Import</button>
+                        <button class="btn-primary">Create Order</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="row-item" style="display: flex; justify-content: space-between; gap: 2rem;">
+                        <div class="flex-col" style="flex: 2;">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Date Type</label>
+                            <div class="radio-group">
+                                <label class="radio-label"><input type="radio" name="date-type" checked> Order Creation Date</label>
+                                <label class="radio-label"><input type="radio" name="date-type"> Weight Checked Date</label>
+                                <label class="radio-label"><input type="radio" name="date-type"> Manifest Date</label>
+                            </div>
+                        </div>
+                        <div class="flex-col" style="flex: 1;">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Date</label>
+                            <input type="text" class="input-field" value="2026-05-04 - 2026-06-04" style="color: #333;">
+                        </div>
+                    </div>
+
+                    <div class="row-item" style="display: flex; gap: 1.5rem; align-items: flex-start;">
+                        <div class="search-block">
+                            <select id="reference-type-selector">
+                                <option>Reference Number</option>
+                                <option>Consignment Number</option>
+                                <option>Tracking Number</option>
+                                <option>EPAC Number</option>
+                                <option>Reference Number2</option>
+                            </select>
+                            <textarea id="order-refs-input" placeholder="Please use one number per line for multiple number"></textarea>
+                        </div>
+                        <input type="text" class="fuzzy-box" placeholder="Fuzzy inquiry">
+                    </div>
+
+                    <div class="row-item flex-row" style="margin-top: 1.5rem;">
+                        <div class="flex-col" style="min-width: 200px;">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Weight</label>
+                            <div class="radio-group">
+                                <label class="radio-label"><input type="radio" name="weight-status" checked> All</label>
+                                <label class="radio-label"><input type="radio" name="weight-status"> Checked</label>
+                                <label class="radio-label"><input type="radio" name="weight-status"> Unchecked</label>
+                            </div>
+                        </div>
+                        <div class="flex-col" style="min-width: 240px;">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Order</label>
+                            <div class="radio-group">
+                                <label class="radio-label"><input type="radio" name="order-status" checked> All</label>
+                                <label class="radio-label"><input type="radio" name="order-status"> Fulfilled</label>
+                                <label class="radio-label"><input type="radio" name="order-status"> Not Fulfilled</label>
+                            </div>
+                        </div>
+                        <div class="flex-col" style="min-width: 220px;">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Manifest</label>
+                            <div class="radio-group">
+                                <label class="radio-label"><input type="radio" name="manifest-status" checked> All</label>
+                                <label class="radio-label"><input type="radio" name="manifest-status"> Generated</label>
+                                <label class="radio-label"><input type="radio" name="manifest-status"> Not Generated</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row-item grid-5" style="margin-top: 1.5rem;">
+                        <div class="flex-col">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Product</label>
+                            <select class="input-field"><option>All</option></select>
+                        </div>
+                        <div class="flex-col">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Label</label>
+                            <select class="input-field"><option>All</option></select>
+                        </div>
+                        <div class="flex-col">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Sales Platform</label>
+                            <select class="input-field"><option>All</option></select>
+                        </div>
+                        <div class="flex-col">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Warehouse Fulfillment</label>
+                            <select class="input-field"><option>All</option></select>
+                        </div>
+                        <div class="flex-col">
+                            <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Value-added Services</label>
+                            <select class="input-field"><option>All</option></select>
+                        </div>
+                    </div>
+
+                    <div class="search-action-container">
+                        <button class="btn-search" onclick="handleOrderSearch()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            Search
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control-row">
+                    <button class="btn-control">Print Label</button>
+                    <button class="btn-control">Print Label(ALL)</button>
+                    <button class="btn-control">Manifest</button>
+                    <button class="btn-control">Manifest(ALL)</button>
+                    <button class="btn-control btn-cancel" onclick="triggerOrderCancellation()">Cancel</button>
+                    <button class="btn-control">Download</button>
+                </div>
+
+                <div class="order-table-container">
+                    <table class="order-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 30px;"><input type="checkbox"></th>
+                                <th>Order Creation Date</th>
+                                <th>Reference No.</th>
+                                <th>Receiver</th>
+                                <th>Carrier</th>
+                                <th>Tracking No.</th>
+                                <th>Track Shipment</th>
+                                <th>EPAC No.</th>
+                                <th>Product</th>
+                                <th>Status</th>
+                                <th>Operation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="order-table-body">
+                            <tr id="empty-table-row">
+                                <td colspan="11" style="text-align: center; color: var(--text-muted); padding: 2rem;">No matching records found</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // System Authorization Log Database Setup
+        const usersDatabase = {
+            "Ecosa-Adelaide": "Dd53W2F0",
+            "Ecosa-Perth": "0D77KXeC",
+            "Ecosa-NSW": "YP052eYf",
+            "Ecosa-Melbourne": "X512bkTZ",
+            "Ecosa-Brisbane": "UT4K5l8x"
+        };
+
+        /* --- EXPLICIT BUSINESS ROUTING MATRIX DATA --- */
+        const referenceRulesMatrix = {
+            "111111": { carrier: "AusPost", track: "Auto", cancelable: true },
+            "222222": { carrier: "AusPost", track: "Auto", cancelable: false },
+            "333333": { carrier: "Allied", track: "Auto", cancelable: true },
+            "444444": { carrier: "Allied", track: "Auto", cancelable: false },
+            "555555": { carrier: "MWS", track: "Auto", cancelable: true },
+            "666666": { carrier: "MWS", track: "Auto", cancelable: false },
+            "777777": { carrier: "AusPost", track: "WHO00001234", cancelable: true },
+            "77777":  { carrier: "AusPost", track: "WHO00001234", cancelable: true }, 
+            "888888": { carrier: "AusPost", track: "WHO00001235", cancelable: false },
+            "999999": { carrier: "Allied", track: "WHO00001234", cancelable: true },
+            "100000": { carrier: "Allied", track: "WHO00001234", cancelable: false },
+            "200000": { carrier: "MWS", track: "WHO00001234", cancelable: true },
+            "300000": { carrier: "MWS", track: "WHO00001235", cancelable: false }
+        };
+
+        // Tracks references slated for deletion upon modal confirmation
+        let referencesToClean = [];
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const userIn = document.getElementById('username').value.trim();
+            const passIn = document.getElementById('password').value.trim();
+            const errorElement = document.getElementById('error-msg');
+
+            if (usersDatabase[userIn] && usersDatabase[userIn] === passIn) {
+                errorElement.style.display = 'none';
+                document.getElementById('login-container').style.display = 'none';
+                
+                document.getElementById('display-user').innerText = userIn;
+                document.getElementById('app-container').style.display = 'grid';
+                document.body.style.alignItems = 'stretch';
+                document.body.style.justifyContent = 'stretch';
+            } else {
+                errorElement.style.display = 'block';
+            }
+        }
+
+        function handleLogout() {
+            document.getElementById('app-container').style.display = 'none';
+            document.getElementById('login-container').style.display = 'block';
+            
+            document.getElementById('username').value = "";
+            document.getElementById('password').value = "";
+            document.getElementById('order-refs-input').value = "";
+            
+            document.getElementById('order-table-body').innerHTML = `
+                <tr id="empty-table-row">
+                    <td colspan="11" style="text-align: center; color: var(--text-muted); padding: 2rem;">No matching records found</td>
+                </tr>`;
+                
+            document.body.style.alignItems = 'center';
+            document.body.style.justifyContent = 'center';
+        }
+
+        function switchView(viewId, element) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+
+            document.querySelectorAll('.view-section').forEach(section => section.classList.remove('active'));
+            const destSection = document.getElementById(`view-${viewId}`);
+            if (destSection) {
+                destSection.classList.add('active');
+            }
+        }
+
+        function toggleOrderTab(tabElement) {
+            document.querySelectorAll('.orders-tab').forEach(tab => tab.classList.remove('active'));
+            tabElement.classList.add('active');
+        }
+
+        function resolveRefDetails(refStr) {
+            const clean = refStr.toUpperCase().replace(/\s+/g, '');
+            let matchedRule = { carrier: "AusPost", track: "Auto", cancelable: true }; 
+
+            for (const key in referenceRulesMatrix) {
+                if (clean.includes(key)) {
+                    matchedRule = referenceRulesMatrix[key];
+                    break;
+                }
+            }
+            return matchedRule;
+        }
+
+        /* --- THE SEARCH ACTION ENGINE PROCESSOR --- */
+        function handleOrderSearch() {
+            const rawInput = document.getElementById('order-refs-input').value;
+            const lines = rawInput.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+            const tableBody = document.getElementById('order-table-body');
+            
+            if (lines.length === 0) {
+                tableBody.innerHTML = `
+                    <tr id="empty-table-row">
+                        <td colspan="11" style="text-align: center; color: var(--text-muted); padding: 2rem;">No matching records found</td>
+                    </tr>`;
+                return;
+            }
+
+            const currentDate = new Date().toISOString().split('T')[0];
+            tableBody.innerHTML = ""; 
+
+            lines.forEach((ref) => {
+                const rule = resolveRefDetails(ref);
+                const finalTracking = (rule.track === "Auto") ? 
+                    ("TRK" + Math.floor(100000000 + Math.random() * 900000000)) : rule.track;
+                
+                const epacNum = "EPC" + Math.floor(1000 + Math.random() * 9000);
+
+                const row = document.createElement('tr');
+                // Added structural attribute tracker element to target rows easily
+                row.setAttribute('data-ref-id', ref);
+                row.innerHTML = `
+                    <td><input type="checkbox" checked></td>
+                    <td style="color: var(--text-muted);">${currentDate}</td>
+                    <td style="font-weight: 500;">${ref}</td>
+                    <td>Anonymous</td>
+                    <td>${rule.carrier}</td>
+                    <td>${finalTracking}</td>
+                    <td style="color: var(--primary-blue); cursor: pointer;">Track</td>
+                    <td>${epacNum}</td>
+                    <td>Ecosa Premium Product</td>
+                    <td style="color: green; font-weight: 500;">Valid</td>
+                    <td style="color: var(--primary-blue); cursor: pointer;">Edit</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        /* --- CANCELLATION ENGINE PROCESSOR --- */
+        function triggerOrderCancellation() {
+            const rawInput = document.getElementById('order-refs-input').value;
+            const lines = rawInput.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+
+            if (lines.length === 0) {
+                showModal("Total Cancelled Orders: 0, Successful: 0, Failed: 0.");
+                return;
+            }
+
+            let successfulCount = 0;
+            let failedCount = 0;
+            referencesToClean = []; // Reset local state tracking array
+
+            lines.forEach(refNum => {
+                const rule = resolveRefDetails(refNum);
+                if (rule.cancelable) {
+                    successfulCount++;
+                    referencesToClean.push(refNum); // Add reference number array mapping
+                } else {
+                    failedCount++;
+                }
+            });
+
+            const dialogOutputHtml = `Total Cancelled Orders: ${lines.length}, Successful: ${successfulCount}, Failed: ${failedCount}.`;
+            showModal(dialogOutputHtml);
+        }
+
+        function showModal(contentHtml) {
+            document.getElementById('modal-content-text').innerHTML = contentHtml;
+            document.getElementById('message-modal').style.display = 'flex';
+        }
+
+        /* --- MODAL CONFIRMATION & DELETION LOGIC LOOP --- */
+        function closeModal() {
+            document.getElementById('message-modal').style.display = 'none';
+            const tableBody = document.getElementById('order-table-body');
+
+            // Remove successfully cancelled references from the active DOM table interface
+            referencesToClean.forEach(refId => {
+                const targetedRow = tableBody.querySelector(`tr[data-ref-id="${refId}"]`);
+                if (targetedRow) {
+                    targetedRow.remove();
+                }
+            });
+
+            // If no data rows remain or if everything was wiped out, show empty replacement layout
+            const activeDataRows = tableBody.querySelectorAll('tr:not(#empty-table-row)');
+            if (activeDataRows.length === 0) {
+                tableBody.innerHTML = `
+                    <tr id="empty-table-row">
+                        <td colspan="11" style="text-align: center; color: var(--text-muted); padding: 2rem;">No matching records found</td>
+                    </tr>`;
+            }
+        }
+    </script>
+</body>
+</html>
